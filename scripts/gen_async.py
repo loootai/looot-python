@@ -34,6 +34,7 @@ def convert(source: str) -> str:
         line = line.replace("httpx.Client(", "httpx.AsyncClient(")
         line = line.replace("httpx.BaseTransport", "httpx.AsyncBaseTransport")
         line = line.replace("time.sleep", "asyncio.sleep")
+        line = line.replace("retries and polls, for tests.", "retries and polls, for tests. Must be a coroutine function.")
         line = line.replace("class Looot:", "class AsyncLooot:")
         line = line.replace("Synchronous client", "Asynchronous client")
         line = line.replace('__all__: List[str] = ["Looot"]', '__all__: List[str] = ["AsyncLooot"]')

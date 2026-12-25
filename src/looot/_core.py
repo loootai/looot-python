@@ -124,6 +124,8 @@ def build_call(
                 401, "missing_token", f"{method} {path} needs a token: set LOOOT_TOKEN or pass token"
             )
         headers["authorization"] = f"Bearer {token}"
+    if raw:
+        headers["accept"] = "*/*"
     content: Optional[bytes] = None
     if body is not None:
         content = json.dumps(body, separators=(",", ":")).encode("utf-8")
@@ -187,12 +189,12 @@ def retry_delay(error: LoootError, attempt: int, max_retries: int) -> Optional[f
     """Seconds to wait before retry number ``attempt + 1``, or None to stop.
 
     Retries only retryable errors: 429, the retryable 503 codes, one 500, network failures and
-    timeouts. Never a 4xx other than 429. Waits ``retry_after_seconds`` (at most 30 s) when the
+    timeouts. Never a 4xx other than 429, a 502 or a 504. Waits ``retry_after_seconds`` (at most 30 s) when the
     gateway gave it, else 0.5 s, 1 s, 2 s ... with a little jitter.
     """
     if attempt >= max_retries or not error.retryable:
         return None
-    if 400 <= error.status < 500 and error.status != 429:
+    if error.status not in (0, 429, 500, 503):
         return None
     if error.status == 500 and attempt >= 1:
         return None
