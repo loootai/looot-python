@@ -52,6 +52,8 @@ success on its own: read `status`, `outcome` and `error`. A miss is a normal ans
 Browsing the catalog is free and needs no token:
 
 ```python
+from looot import Looot
+
 with Looot() as looot:
     for job in looot.catalog_overview(topic="email")["jobs"]:
         print(job["id"], job["providerCount"], job["cheapestPerCall"])
@@ -113,7 +115,7 @@ they are plain dicts, so a field the API adds later is there without an SDK rele
   picks the provider. Take job ids from `catalog_overview(topic=...)` or a search row's
   `capability`. Never make one up.
 - `prefer="cheapest"` goes into `fallback.prefer` and turns fallback on. With neither `prefer`
-  nor `fallback`, a job run does not fall back.
+  nor `fallback`, a job run does not fall back. With `fallback=False`, `prefer` leaves it off.
 - `wait=30` holds the request up to 30 seconds (0 to 60). Without it the run comes back
   `queued`. Use `wait_for_run(run_id)` to poll until it settles.
 - Every run carries an idempotency key. The client makes one (`sdk-<uuid>`) when you pass
@@ -129,12 +131,13 @@ Every non-2xx answer raises `LoootError`:
 ```python
 from looot import Looot, LoootError
 
-try:
-    run = looot.run_job("people.email.verify", {"email": "jane.doe@example.com"}, fallback=True)
-except LoootError as e:
-    print(e.status, e.code, e.request_id, e.retryable, e.retry_hint)
-    if e.code == "insufficient_balance":
-        print("Top up at", e.top_up.url)
+with Looot() as looot:
+    try:
+        run = looot.run_job("people.email.verify", {"email": "jane.doe@example.com"}, fallback=True)
+    except LoootError as e:
+        print(e.status, e.code, e.request_id, e.retryable, e.retry_hint)
+        if e.code == "insufficient_balance":
+            print("Top up at", e.top_up.url)
 ```
 
 | Field | Meaning |
@@ -151,7 +154,7 @@ except LoootError as e:
 The client retries 429s, the retryable 503s, one 500, network failures and timeouts, at most
 2 times by default. It waits `retry_after_seconds` (capped at 30 s) or backs off from 0.5 s,
 and it reuses the same idempotency key, so a retried run is never charged twice. It never
-retries any other 4xx. Pass `max_retries=0` to turn retries off.
+retries any other 4xx, a 502 or a 504. Pass `max_retries=0` to turn retries off.
 
 A run that failed is a 2xx answer, not an exception. Its `error` has `code`, `whoseError`,
 `retryable` and `retryHint`. To try again, start a new run with a new idempotency key: the
@@ -160,6 +163,8 @@ same key only replays the settled failure.
 ## Configuration
 
 ```python
+from looot import Looot
+
 Looot(
     token=None,                      # else LOOOT_TOKEN, else LOOOT_API_KEY
     base_url="https://api.looot.ai",

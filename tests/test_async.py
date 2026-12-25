@@ -66,7 +66,7 @@ def test_async_run_job_and_201_failed_run():
         with respx.mock(base_url=BASE) as mock:
             route = mock.post("/v1/runs").respond(201, json={"runId": "r", "status": "failed", "error": {"code": "route_no_fit"}})
             async with client() as looot:
-                run = await looot.run_job("people.email.find", {"name": "Jane Doe", "domain": "example.com"}, fallback=True, wait=20)
+                run = await looot.run_job("people.email.find", {"first_name": "Jane", "last_name": "Doe", "domain": "example.com"}, fallback=True, wait=20)
             assert run["status"] == "failed"
             req = route.calls.last.request
             assert req.url.params["wait"] == "20"

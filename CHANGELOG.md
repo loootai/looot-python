@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- A 502 or 504 is no longer retried automatically, as the README already said. `retryable` on the
+  error is unchanged.
+- `run_job(prefer=..., fallback=False)` keeps fallback off. It used to turn it on.
+- `download_media` sends `Accept: */*`.
+- The `AsyncLooot` docs say that `sleep` must be a coroutine function.
+
 ## 0.2.0 (2026-10-31)
 
 Brings the client to the looot SDK contract.

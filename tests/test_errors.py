@@ -135,6 +135,14 @@ def test_non_retryable_errors_are_never_retried(status, code):
     assert len(rec.requests) == 1
 
 
+@pytest.mark.parametrize("status", [502, 504])
+def test_502_and_504_are_not_retried(status):
+    client, rec = make(httpx.Response(status, text="bad gateway"))
+    with pytest.raises(LoootError):
+        client.balance()
+    assert len(rec.requests) == 1
+
+
 def test_4xx_is_not_retried_even_if_body_says_retryable():
     client, rec = make(err(400, "validation_error", body={"error": {"code": "validation_error", "message": "m", "retryable": True}}))
     with pytest.raises(LoootError):

@@ -131,7 +131,7 @@ def test_8_path_segments_are_encoded():
 
 ITEM = "icypeas-email-verify"
 EMAIL = {"email": "jane.doe@example.com"}
-NAME = {"name": "Jane Doe", "domain": "example.com"}
+NAME = {"first_name": "Jane", "last_name": "Doe", "domain": "example.com"}
 
 # (name, call, HTTP method, path, query, JSON body or None, sends the token)
 CASES = [
@@ -290,6 +290,18 @@ def test_capability_request_generates_one_key_for_both_ids():
     body = rec.body()
     assert body["idempotencyKey"].startswith("sdk-")
     assert body["requestId"] == body["idempotencyKey"]
+
+
+def test_run_job_prefer_with_fallback_false_keeps_fallback_off():
+    client, rec = make(httpx.Response(201, json={"runId": "r", "status": "queued"}))
+    client.run_job("people.email.find", NAME, prefer="cheapest", fallback=False)
+    assert rec.body()["fallback"] == {"enabled": False, "prefer": "cheapest"}
+
+
+def test_download_media_accepts_any_content_type():
+    client, rec = make(httpx.Response(200, content=b"img", headers={"content-type": "image/png"}))
+    client.download_media("/v1/runs/run_1/media/m1")
+    assert rec.last.headers["accept"] == "*/*"
 
 
 def test_download_media_returns_bytes_and_type():

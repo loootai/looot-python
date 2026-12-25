@@ -335,12 +335,18 @@ class Looot:
         """Paid. Runs a job (``endpointId: "job:<id>"``) and looot picks the provider.
 
         ``prefer`` goes into ``fallback.prefer``, which turns fallback on. Without ``prefer``
-        and ``fallback`` a job run does not fall back. Take job ids from
+        and ``fallback`` a job run does not fall back. With ``fallback=False`` it stays off
+        and ``prefer`` only ranks the providers. Take job ids from
         ``catalog_overview(topic=...)`` or a search row's ``capability``.
         """
         fb: Optional[Fallback] = fallback
         if prefer is not None:
-            fb = {**fallback, "prefer": prefer} if isinstance(fallback, Mapping) else {"prefer": prefer}
+            if isinstance(fallback, Mapping):
+                fb = {**fallback, "prefer": prefer}
+            elif fallback is False:
+                fb = {"enabled": False, "prefer": prefer}
+            else:
+                fb = {"prefer": prefer}
         return self.run(
             f"job:{job}",
             input,
